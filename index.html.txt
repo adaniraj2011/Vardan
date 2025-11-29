@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Web Wonders — Digital Marketing OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="logo">
+        <span class="logo-icon">WW</span>
+        <span class="logo-text">Web Wonders OS</span>
+      </div>
+      <div class="header-right">
+        <input id="globalSearchInput" class="global-search" type="text" placeholder="🔍 Global search..." />
+        <span class="header-tagline">Digital Marketing Control Center</span>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <aside class="sidebar">
+        <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+        <button class="nav-btn" data-section="clients">Clients</button>
+        <button class="nav-btn" data-section="tasks">Tasks</button>
+        <button class="nav-btn" data-section="employees">Employees</button>
+        <button class="nav-btn" data-section="finance">Income & Expense</button>
+        <button class="nav-btn" data-section="reports">Reports</button>
+      </aside>
+
+      <section class="content">
+
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="section visible">
+          <h1>Dashboard</h1>
+          <div class="cards-row">
+            <div class="card" id="cardTotalClients">
+              <h3>Total Clients</h3>
+              <p class="card-value">0</p>
+            </div>
+            <div class="card" id="cardOpenTasks">
+              <h3>Open Tasks</h3>
+              <p class="card-value">0</p>
+            </div>
+            <div class="card" id="cardTodayTasks">
+              <h3>Due Today</h3>
+              <p class="card-value">0</p>
+            </div>
+            <div class="card" id="cardNetIncome">
+              <h3>Net Income (₹)</h3>
+              <p class="card-value">0</p>
+            </div>
+          </div>
+
+          <div class="dashboard-layout">
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Task Calendar</h2>
+                <div class="calendar-controls">
+                  <button id="prevMonthBtn">‹</button>
+                  <span id="calendarMonthLabel"></span>
+                  <button id="nextMonthBtn">›</button>
+                </div>
+              </div>
+              <div id="calendarGrid" class="calendar-grid"></div>
+              <div class="calendar-selected">
+                <h3 id="selectedDateLabel">Tasks for selected day</h3>
+                <ul id="selectedDayTasks" class="simple-list"></ul>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Quick Add Task</h2>
+              </div>
+              <form id="quickTaskForm" class="form-grid">
+                <label>
+                  Title
+                  <input type="text" name="title" required />
+                </label>
+                <label>
+                  Client
+                  <select name="clientId" id="quickTaskClientSelect"></select>
+                </label>
+                <label>
+                  Due Date
+                  <input type="date" name="dueDate" required />
+                </label>
+                <label>
+                  Estimated Hours
+                  <input type="number" step="0.1" name="estimatedHours" />
+                </label>
+                <label>
+                  Posts Count
+                  <input type="number" name="postCount" />
+                </label>
+                <button type="submit" class="btn-primary">Add Task</button>
+              </form>
+
+              <div class="panel-sub">
+                <h3>Today’s Tasks</h3>
+                <ul id="todayTaskList" class="simple-list"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CLIENTS -->
+        <section id="clients" class="section">
+          <div class="section-header">
+            <h1>Clients</h1>
+            <div>
+              <button id="exportClientsBtn" class="btn-secondary">Export to Excel (CSV)</button>
+              <button id="addClientBtn" class="btn-primary">+ Add Client</button>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <input id="clientSearchInput" type="text" placeholder="Search clients..." />
+            <select id="clientStatusFilter">
+              <option value="">All Status</option>
+              <option value="active">Active</option>
+              <option value="paused">Paused</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+
+          <table class="data-table" id="clientsTable">
+            <thead>
+              <tr>
+                <th>Client Name</th>
+                <th>Brand</th>
+                <th>Start Date</th>
+                <th>Monthly Retainer</th>
+                <th>Status</th>
+                <th>Hours / Month</th>
+                <th>Posts / Month</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div id="clientFormModal" class="modal hidden">
+            <div class="modal-content">
+              <h2 id="clientFormTitle">Add Client</h2>
+              <form id="clientForm" class="form-grid">
+                <input type="hidden" name="id" />
+                <label>
+                  Client Name
+                  <input type="text" name="name" required />
+                </label>
+                <label>
+                  Brand Name
+                  <input type="text" name="brandName" />
+                </label>
+                <label>
+                  Start Date
+                  <input type="date" name="startDate" />
+                </label>
+                <label>
+                  Monthly Retainer (₹)
+                  <input type="number" step="0.01" name="monthlyRetainer" />
+                </label>
+                <label>
+                  Status
+                  <select name="status">
+                    <option value="active">Active</option>
+                    <option value="paused">Paused</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                </label>
+                <label>
+                  Planned Hours / Month
+                  <input type="number" step="0.1" name="hoursPerMonth" />
+                </label>
+                <label>
+                  Planned Posts / Month
+                  <input type="number" name="postsPerMonth" />
+                </label>
+                <div class="modal-actions">
+                  <button type="button" id="cancelClientBtn" class="btn-secondary">Cancel</button>
+                  <button type="submit" class="btn-primary">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- TASKS -->
+        <section id="tasks" class="section">
+          <div class="section-header">
+            <h1>Tasks</h1>
+            <div>
+              <button id="exportTasksBtn" class="btn-secondary">Export to Excel (CSV)</button>
+              <button id="addTaskBtn" class="btn-primary">+ Add Task</button>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <input id="taskSearchInput" type="text" placeholder="Search tasks..." />
+            <select id="taskStatusFilter">
+              <option value="">All Status</option>
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="done">Done</option>
+            </select>
+            <select id="taskClientFilter">
+              <option value="">All Clients</option>
+            </select>
+          </div>
+
+          <table class="data-table" id="tasksTable">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Client</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Hours</th>
+                <th>Posts</th>
+                <th>Assigned To</th>
+                <th>Mark Done</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div id="taskFormModal" class="modal hidden">
+            <div class="modal-content">
+              <h2 id="taskFormTitle">Add Task</h2>
+              <form id="taskForm" class="form-grid">
+                <input type="hidden" name="id" />
+                <label>
+                  Title
+                  <input type="text" name="title" required />
+                </label>
+                <label>
+                  Client
+                  <select name="clientId" id="taskClientSelect"></select>
+                </label>
+                <label>
+                  Assigned Employee
+                  <select name="employeeId" id="taskEmployeeSelect"></select>
+                </label>
+                <label>
+                  Due Date
+                  <input type="date" name="dueDate" required />
+                </label>
+                <label>
+                  Status
+                  <select name="status">
+                    <option value="open">Open</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="done">Done</option>
+                  </select>
+                </label>
+                <label>
+                  Estimated Hours
+                  <input type="number" step="0.1" name="estimatedHours" />
+                </label>
+                <label>
+                  Posts Count
+                  <input type="number" name="postCount" />
+                </label>
+                <label class="full-width">
+                  Notes
+                  <textarea name="notes" rows="3"></textarea>
+                </label>
+                <div class="modal-actions">
+                  <button type="button" id="cancelTaskBtn" class="btn-secondary">Cancel</button>
+                  <button type="submit" class="btn-primary">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- EMPLOYEES -->
+        <section id="employees" class="section">
+          <div class="section-header">
+            <h1>Employees</h1>
+            <div>
+              <button id="exportEmployeesBtn" class="btn-secondary">Export to Excel (CSV)</button>
+              <button id="addEmployeeBtn" class="btn-primary">+ Add Employee</button>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <input id="employeeSearchInput" type="text" placeholder="Search employees..." />
+            <select id="employeeRoleFilter">
+              <option value="">All Roles</option>
+              <option value="designer">Designer</option>
+              <option value="social_media">Social Media</option>
+              <option value="copywriter">Copywriter</option>
+              <option value="manager">Manager</option>
+            </select>
+          </div>
+
+          <table class="data-table" id="employeesTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Contact</th>
+                <th>Rate / Hour</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div id="employeeFormModal" class="modal hidden">
+            <div class="modal-content">
+              <h2 id="employeeFormTitle">Add Employee</h2>
+              <form id="employeeForm" class="form-grid">
+                <input type="hidden" name="id" />
+                <label>
+                  Name
+                  <input type="text" name="name" required />
+                </label>
+                <label>
+                  Role
+                  <select name="role">
+                    <option value="designer">Designer</option>
+                    <option value="social_media">Social Media</option>
+                    <option value="copywriter">Copywriter</option>
+                    <option value="manager">Manager</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+                <label>
+                  Contact
+                  <input type="text" name="contact" />
+                </label>
+                <label>
+                  Rate / Hour (₹)
+                  <input type="number" step="0.01" name="ratePerHour" />
+                </label>
+                <label>
+                  Status
+                  <select name="status">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </label>
+                <div class="modal-actions">
+                  <button type="button" id="cancelEmployeeBtn" class="btn-secondary">Cancel</button>
+                  <button type="submit" class="btn-primary">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- FINANCE -->
+        <section id="finance" class="section">
+          <div class="section-header">
+            <h1>Income & Expense</h1>
+            <div>
+              <button id="exportFinanceBtn" class="btn-secondary">Export to Excel (CSV)</button>
+              <button id="addFinanceBtn" class="btn-primary">+ Add Entry</button>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <select id="financeTypeFilter">
+              <option value="">All Types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+            <input id="financeSearchInput" type="text" placeholder="Search description/client..." />
+          </div>
+
+          <table class="data-table" id="financeTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Client</th>
+                <th>Description</th>
+                <th>Amount (₹)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div id="financeFormModal" class="modal hidden">
+            <div class="modal-content">
+              <h2 id="financeFormTitle">Add Entry</h2>
+              <form id="financeForm" class="form-grid">
+                <input type="hidden" name="id" />
+                <label>
+                  Date
+                  <input type="date" name="date" required />
+                </label>
+                <label>
+                  Type
+                  <select name="type">
+                    <option value="income">Income</option>
+                    <option value="expense">Expense</option>
+                  </select>
+                </label>
+                <label>
+                  Client
+                  <select name="clientId" id="financeClientSelect">
+                    <option value="">— Optional —</option>
+                  </select>
+                </label>
+                <label>
+                  Amount (₹)
+                  <input type="number" step="0.01" name="amount" required />
+                </label>
+                <label class="full-width">
+                  Description
+                  <input type="text" name="description" />
+                </label>
+                <div class="modal-actions">
+                  <button type="button" id="cancelFinanceBtn" class="btn-secondary">Cancel</button>
+                  <button type="submit" class="btn-primary">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="reports" class="section">
+          <h1>Reports</h1>
+          <div class="cards-row">
+            <div class="card" id="reportHoursPerClient">
+              <h3>Hours per Client (This Month)</h3>
+              <ul class="simple-list"></ul>
+            </div>
+            <div class="card" id="reportPostsPerClient">
+              <h3>Posts per Client (This Month)</h3>
+              <ul class="simple-list"></ul>
+            </div>
+            <div class="card" id="reportEmployeeLoad">
+              <h3>Open Tasks per Employee</h3>
+              <ul class="simple-list"></ul>
+            </div>
+          </div>
+        </section>
+
+      </section>
+    </main>
+
+    <!-- GLOBAL SEARCH PANEL -->
+    <div id="globalSearchPanel" class="global-search-panel hidden">
+      <div class="global-search-content">
+        <div class="global-search-header">
+          <h2>Search Results</h2>
+          <button id="closeGlobalSearchBtn">✕</button>
+        </div>
+        <div id="globalSearchResults"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

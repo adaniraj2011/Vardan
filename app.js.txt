@@ -1,0 +1,1124 @@
+// app.js — Web Wonders OS (no backend, localStorage only)
+
+// ---------- Storage Helpers ----------
+const STORAGE_KEYS = {
+  clients: "ww_clients",
+  tasks: "ww_tasks",
+  employees: "ww_employees",
+  finance: "ww_finance",
+};
+
+function loadList(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    return JSON.parse(raw);
+  } catch (e) {
+    console.error("Failed to parse storage for", key, e);
+    return [];
+  }
+}
+
+function saveList(key, list) {
+  localStorage.setItem(key, JSON.stringify(list));
+}
+
+function generateId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "id-" + Date.now() + "-" + Math.floor(Math.random() * 100000);
+}
+
+// ---------- CLIENT API ----------
+const ClientAPI = {
+  getAll() {
+    return loadList(STORAGE_KEYS.clients);
+  },
+  create(client) {
+    const list = ClientAPI.getAll();
+    const item = {
+      id: generateId(),
+      name: client.name || "",
+      brandName: client.brandName || "",
+      startDate: client.startDate || new Date().toISOString().slice(0, 10),
+      monthlyRetainer: Number(client.monthlyRetainer || 0),
+      status: client.status || "active",
+      hoursPerMonth: Number(client.hoursPerMonth || 0),
+      postsPerMonth: Number(client.postsPerMonth || 0),
+      createdAt: new Date().toISOString(),
+    };
+    list.push(item);
+    saveList(STORAGE_KEYS.clients, list);
+    return item;
+  },
+  update(id, updates) {
+    const list = ClientAPI.getAll();
+    const idx = list.findIndex((c) => c.id === id);
+    if (idx === -1) return null;
+    list[idx] = { ...list[idx], ...updates };
+    saveList(STORAGE_KEYS.clients, list);
+    return list[idx];
+  },
+  delete(id) {
+    const list = ClientAPI.getAll().filter((c) => c.id !== id);
+    saveList(STORAGE_KEYS.clients, list);
+  },
+};
+
+// ---------- EMPLOYEE API ----------
+const EmployeeAPI = {
+  getAll() {
+    return loadList(STORAGE_KEYS.employees);
+  },
+  create(emp) {
+    const list = EmployeeAPI.getAll();
+    const item = {
+      id: generateId(),
+      name: emp.name || "",
+      role: emp.role || "other",
+      contact: emp.contact || "",
+      ratePerHour: Number(emp.ratePerHour || 0),
+      status: emp.status || "active",
+      createdAt: new Date().toISOString(),
+    };
+    list.push(item);
+    saveList(STORAGE_KEYS.employees, list);
+    return item;
+  },
+  update(id, updates) {
+    const list = EmployeeAPI.getAll();
+    const idx = list.findIndex((e) => e.id === id);
+    if (idx === -1) return null;
+    list[idx] = { ...list[idx], ...updates };
+    saveList(STORAGE_KEYS.employees, list);
+    return list[idx];
+  },
+  delete(id) {
+    const list = EmployeeAPI.getAll().filter((e) => e.id !== id);
+    saveList(STORAGE_KEYS.employees, list);
+  },
+};
+
+// ---------- TASK API ----------
+const TaskAPI = {
+  getAll() {
+    return loadList(STORAGE_KEYS.tasks);
+  },
+  create(task) {
+    const list = TaskAPI.getAll();
+    const item = {
+      id: generateId(),
+      title: task.title || "",
+      clientId: task.clientId || "",
+      employeeId: task.employeeId || "",
+      dueDate: task.dueDate || new Date().toISOString().slice(0, 10),
+      status: task.status || "open",
+      estimatedHours: Number(task.estimatedHours || 0),
+      postCount: Number(task.postCount || 0),
+      notes: task.notes || "",
+      createdAt: new Date().toISOString(),
+    };
+    list.push(item);
+    saveList(STORAGE_KEYS.tasks, list);
+    return item;
+  },
+  update(id, updates) {
+    const list = TaskAPI.getAll();
+    const idx = list.findIndex((t) => t.id === id);
+    if (idx === -1) return null;
+    list[idx] = { ...list[idx], ...updates };
+    saveList(STORAGE_KEYS.tasks, list);
+    return list[idx];
+  },
+  delete(id) {
+    const list = TaskAPI.getAll().filter((t) => t.id !== id);
+    saveList(STORAGE_KEYS.tasks, list);
+  },
+};
+
+// ---------- FINANCE API ----------
+const FinanceAPI = {
+  getAll() {
+    return loadList(STORAGE_KEYS.finance);
+  },
+  create(entry) {
+    const list = FinanceAPI.getAll();
+    const item = {
+      id: generateId(),
+      date: entry.date || new Date().toISOString().slice(0, 10),
+      type: entry.type || "income", // "income" or "expense"
+      clientId: entry.clientId || "",
+      description: entry.description || "",
+      amount: Number(entry.amount || 0),
+      createdAt: new Date().toISOString(),
+    };
+    list.push(item);
+    saveList(STORAGE_KEYS.finance, list);
+    return item;
+  },
+  update(id, updates) {
+    const list = FinanceAPI.getAll();
+    const idx = list.findIndex((f) => f.id === id);
+    if (idx === -1) return null;
+    list[idx] = { ...list[idx], ...updates };
+    saveList(STORAGE_KEYS.finance, list);
+    return list[idx];
+  },
+  delete(id) {
+    const list = FinanceAPI.getAll().filter((f) => f.id !== id);
+    saveList(STORAGE_KEYS.finance, list);
+  },
+};
+
+// ---------- Utility: CSV Export ----------
+function exportToCsv(filename, rows) {
+  if (!rows || !rows.length) {
+    alert("No data to export.");
+    return;
+  }
+  const headers = Object.keys(rows[0]);
+  const escapeCell = (val) => {
+    if (val === null || val === undefined) return "";
+    const s = String(val).replace(/"/g, '""');
+    return `"${s}"`;
+  };
+  const lines = [];
+  lines.push(headers.map(escapeCell).join(","));
+  for (const row of rows) {
+    lines.push(headers.map((h) => escapeCell(row[h])).join(","));
+  }
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ---------- Navigation ----------
+const sections = document.querySelectorAll(".section");
+const navButtons = document.querySelectorAll(".nav-btn");
+
+navButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.section;
+    navButtons.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    sections.forEach((sec) => {
+      sec.classList.toggle("visible", sec.id === target);
+    });
+    if (target === "dashboard") renderDashboard();
+    if (target === "clients") renderClients();
+    if (target === "tasks") renderTasks();
+    if (target === "employees") renderEmployees();
+    if (target === "finance") renderFinance();
+    if (target === "reports") renderReports();
+  });
+});
+
+// ---------- Dashboard & Calendar ----------
+let currentCalendarDate = new Date();
+let selectedCalendarDate = new Date();
+
+const calendarGridEl = document.getElementById("calendarGrid");
+const calendarMonthLabel = document.getElementById("calendarMonthLabel");
+const selectedDateLabel = document.getElementById("selectedDateLabel");
+const selectedDayTasksEl = document.getElementById("selectedDayTasks");
+
+document.getElementById("prevMonthBtn").addEventListener("click", () => {
+  currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+  renderCalendar();
+});
+
+document.getElementById("nextMonthBtn").addEventListener("click", () => {
+  currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+  renderCalendar();
+});
+
+function formatDateISO(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function renderCalendar() {
+  const tasks = TaskAPI.getAll();
+  const year = currentCalendarDate.getFullYear();
+  const month = currentCalendarDate.getMonth(); // 0-based
+
+  calendarGridEl.innerHTML = "";
+
+  const monthName = currentCalendarDate.toLocaleString("default", {
+    month: "long",
+    year: "numeric",
+  });
+  calendarMonthLabel.textContent = monthName;
+
+  // Day names
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  dayNames.forEach((dn) => {
+    const el = document.createElement("div");
+    el.className = "calendar-day-name";
+    el.textContent = dn;
+    calendarGridEl.appendChild(el);
+  });
+
+  const firstDayOfMonth = new Date(year, month, 1);
+  const startDay = firstDayOfMonth.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const prevMonthDays = startDay;
+  const totalCells = prevMonthDays + daysInMonth;
+  const extraCells = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+  const total = totalCells + extraCells;
+
+  const todayISO = formatDateISO(new Date());
+  const selectedISO = formatDateISO(selectedCalendarDate);
+
+  for (let i = 0; i < total; i++) {
+    const cell = document.createElement("div");
+    cell.className = "calendar-cell";
+
+    let cellDate;
+    if (i < prevMonthDays) {
+      const day = new Date(year, month, 0).getDate() - (prevMonthDays - 1 - i);
+      cellDate = new Date(year, month - 1, day);
+      cell.classList.add("calendar-cell-other-month");
+    } else if (i >= prevMonthDays + daysInMonth) {
+      const day = i - (prevMonthDays + daysInMonth) + 1;
+      cellDate = new Date(year, month + 1, day);
+      cell.classList.add("calendar-cell-other-month");
+    } else {
+      const day = i - prevMonthDays + 1;
+      cellDate = new Date(year, month, day);
+    }
+
+    const dateIso = formatDateISO(cellDate);
+    const header = document.createElement("div");
+    header.className = "calendar-date";
+    header.textContent = cellDate.getDate();
+
+    if (dateIso === todayISO) {
+      header.style.color = "#ff6fa5";
+    }
+
+    if (dateIso === selectedISO) {
+      cell.classList.add("selected");
+    }
+
+    const dayTasks = tasks.filter((t) => t.dueDate === dateIso);
+    if (dayTasks.length > 0) {
+      const dot = document.createElement("div");
+      dot.className = "calendar-task-dot";
+      cell.appendChild(dot);
+    }
+
+    cell.appendChild(header);
+
+    cell.addEventListener("click", () => {
+      selectedCalendarDate = cellDate;
+      renderCalendar();
+      renderSelectedDayTasks();
+    });
+
+    calendarGridEl.appendChild(cell);
+  }
+
+  renderSelectedDayTasks();
+}
+
+function renderSelectedDayTasks() {
+  const dateIso = formatDateISO(selectedCalendarDate);
+  selectedDateLabel.textContent = `Tasks for ${selectedCalendarDate.toLocaleDateString()}`;
+  selectedDayTasksEl.innerHTML = "";
+
+  const tasks = TaskAPI.getAll().filter((t) => t.dueDate === dateIso);
+  const clients = ClientAPI.getAll();
+  const employees = EmployeeAPI.getAll();
+
+  tasks.forEach((t) => {
+    const li = document.createElement("li");
+    const client = clients.find((c) => c.id === t.clientId);
+    const emp = employees.find((e) => e.id === t.employeeId);
+    li.textContent = `${t.title} — ${client ? client.name : "No client"} — ${
+      emp ? emp.name : "Unassigned"
+    } [${t.status}]`;
+    selectedDayTasksEl.appendChild(li);
+  });
+
+  if (!tasks.length) {
+    const li = document.createElement("li");
+    li.textContent = "No tasks.";
+    selectedDayTasksEl.appendChild(li);
+  }
+}
+
+function renderDashboard() {
+  const clients = ClientAPI.getAll();
+  const tasks = TaskAPI.getAll();
+  const finance = FinanceAPI.getAll();
+
+  const todayIso = formatDateISO(new Date());
+
+  const totalClients = clients.length;
+  const openTasks = tasks.filter((t) => t.status !== "done").length;
+  const todayTasks = tasks.filter((t) => t.dueDate === todayIso).length;
+
+  const totalIncome = finance
+    .filter((f) => f.type === "income")
+    .reduce((sum, f) => sum + (f.amount || 0), 0);
+  const totalExpense = finance
+    .filter((f) => f.type === "expense")
+    .reduce((sum, f) => sum + (f.amount || 0), 0);
+  const netIncome = totalIncome - totalExpense;
+
+  document.getElementById("cardTotalClients").querySelector(".card-value").textContent =
+    totalClients;
+  document.getElementById("cardOpenTasks").querySelector(".card-value").textContent =
+    openTasks;
+  document.getElementById("cardTodayTasks").querySelector(".card-value").textContent =
+    todayTasks;
+  document.getElementById("cardNetIncome").querySelector(".card-value").textContent =
+    netIncome.toFixed(0);
+
+  // Quick task client select options
+  const quickClientSelect = document.getElementById("quickTaskClientSelect");
+  quickClientSelect.innerHTML = "";
+  clients.forEach((c) => {
+    const opt = document.createElement("option");
+    opt.value = c.id;
+    opt.textContent = c.name;
+    quickClientSelect.appendChild(opt);
+  });
+
+  renderCalendar();
+  renderTodayTasks();
+}
+
+// ---------- Quick Add Task + Today list ----------
+const quickTaskForm = document.getElementById("quickTaskForm");
+quickTaskForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const formData = new FormData(quickTaskForm);
+  const task = {
+    title: formData.get("title"),
+    clientId: formData.get("clientId"),
+    dueDate: formData.get("dueDate"),
+    estimatedHours: formData.get("estimatedHours"),
+    postCount: formData.get("postCount"),
+    status: "open",
+  };
+  TaskAPI.create(task);
+  quickTaskForm.reset();
+  renderDashboard();
+  renderTasks();
+});
+
+function renderTodayTasks() {
+  const todayIso = formatDateISO(new Date());
+  const listEl = document.getElementById("todayTaskList");
+  listEl.innerHTML = "";
+  const tasks = TaskAPI.getAll().filter((t) => t.dueDate === todayIso);
+  const clients = ClientAPI.getAll();
+  tasks.forEach((t) => {
+    const li = document.createElement("li");
+    const client = clients.find((c) => c.id === t.clientId);
+    li.textContent = `${t.title} — ${client ? client.name : "No client"} [${t.status}]`;
+    listEl.appendChild(li);
+  });
+  if (!tasks.length) {
+    const li = document.createElement("li");
+    li.textContent = "No tasks due today.";
+    listEl.appendChild(li);
+  }
+}
+
+// ---------- Clients UI ----------
+const clientsTableBody = document.querySelector("#clientsTable tbody");
+const clientFormModal = document.getElementById("clientFormModal");
+const clientForm = document.getElementById("clientForm");
+const clientFormTitle = document.getElementById("clientFormTitle");
+const clientSearchInput = document.getElementById("clientSearchInput");
+const clientStatusFilter = document.getElementById("clientStatusFilter");
+
+document.getElementById("addClientBtn").addEventListener("click", () => {
+  clientForm.reset();
+  clientForm.querySelector('[name="id"]').value = "";
+  clientFormTitle.textContent = "Add Client";
+  clientFormModal.classList.remove("hidden");
+});
+
+document.getElementById("cancelClientBtn").addEventListener("click", () => {
+  clientFormModal.classList.add("hidden");
+});
+
+clientForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const formData = new FormData(clientForm);
+  const id = formData.get("id");
+  const data = {
+    name: formData.get("name"),
+    brandName: formData.get("brandName"),
+    startDate: formData.get("startDate"),
+    monthlyRetainer: formData.get("monthlyRetainer"),
+    status: formData.get("status"),
+    hoursPerMonth: formData.get("hoursPerMonth"),
+    postsPerMonth: formData.get("postsPerMonth"),
+  };
+  if (id) {
+    ClientAPI.update(id, data);
+  } else {
+    ClientAPI.create(data);
+  }
+  clientFormModal.classList.add("hidden");
+  renderClients();
+  renderDashboard();
+});
+
+clientSearchInput.addEventListener("input", renderClients);
+clientStatusFilter.addEventListener("change", renderClients);
+
+document.getElementById("exportClientsBtn").addEventListener("click", () => {
+  const rows = ClientAPI.getAll();
+  exportToCsv("webwonders_clients.csv", rows);
+});
+
+function renderClients() {
+  const all = ClientAPI.getAll();
+  const search = clientSearchInput.value.toLowerCase().trim();
+  const status = clientStatusFilter.value;
+  const filtered = all.filter((c) => {
+    const matchSearch =
+      !search ||
+      c.name.toLowerCase().includes(search) ||
+      (c.brandName || "").toLowerCase().includes(search);
+    const matchStatus = !status || c.status === status;
+    return matchSearch && matchStatus;
+  });
+
+  clientsTableBody.innerHTML = "";
+  filtered.forEach((c) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${c.name}</td>
+      <td>${c.brandName || ""}</td>
+      <td>${c.startDate || ""}</td>
+      <td>${c.monthlyRetainer?.toFixed ? c.monthlyRetainer.toFixed(0) : c.monthlyRetainer}</td>
+      <td>${c.status}</td>
+      <td>${c.hoursPerMonth || ""}</td>
+      <td>${c.postsPerMonth || ""}</td>
+      <td>
+        <button class="btn-secondary btn-small" data-action="edit">Edit</button>
+        <button class="btn-secondary btn-small" data-action="delete">Delete</button>
+      </td>
+    `;
+    tr.querySelector('[data-action="edit"]').addEventListener("click", () => {
+      clientFormTitle.textContent = "Edit Client";
+      clientFormModal.classList.remove("hidden");
+      clientForm.querySelector('[name="id"]').value = c.id;
+      clientForm.querySelector('[name="name"]').value = c.name;
+      clientForm.querySelector('[name="brandName"]').value = c.brandName || "";
+      clientForm.querySelector('[name="startDate"]').value = c.startDate || "";
+      clientForm.querySelector('[name="monthlyRetainer"]').value =
+        c.monthlyRetainer || "";
+      clientForm.querySelector('[name="status"]').value = c.status || "active";
+      clientForm.querySelector('[name="hoursPerMonth"]').value =
+        c.hoursPerMonth || "";
+      clientForm.querySelector('[name="postsPerMonth"]').value =
+        c.postsPerMonth || "";
+    });
+    tr.querySelector('[data-action="delete"]').addEventListener("click", () => {
+      if (confirm("Delete this client?")) {
+        ClientAPI.delete(c.id);
+        renderClients();
+        renderDashboard();
+      }
+    });
+    clientsTableBody.appendChild(tr);
+  });
+
+  // Update client filters in other sections
+  const taskClientFilter = document.getElementById("taskClientFilter");
+  const taskClientSelect = document.getElementById("taskClientSelect");
+  const financeClientSelect = document.getElementById("financeClientSelect");
+  const quickClientSelect = document.getElementById("quickTaskClientSelect");
+
+  [taskClientFilter, taskClientSelect, financeClientSelect, quickClientSelect].forEach(
+    (select, index) => {
+      if (!select) return;
+      const existingValue = select.value;
+      select.innerHTML = "";
+      if (select === taskClientFilter) {
+        const optAll = document.createElement("option");
+        optAll.value = "";
+        optAll.textContent = "All Clients";
+        select.appendChild(optAll);
+      }
+      if (select === financeClientSelect) {
+        const optNone = document.createElement("option");
+        optNone.value = "";
+        optNone.textContent = "— Optional —";
+        select.appendChild(optNone);
+      }
+      clients.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        select.appendChild(opt);
+      });
+      // try keep previous
+      if (existingValue) {
+        select.value = existingValue;
+      }
+    }
+  );
+}
+
+// small style for small buttons
+const styleSmallBtn = document.createElement("style");
+styleSmallBtn.innerHTML = `
+.btn-small {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+`;
+document.head.appendChild(styleSmallBtn);
+
+// ---------- Employees UI ----------
+const employeesTableBody = document.querySelector("#employeesTable tbody");
+const employeeFormModal = document.getElementById("employeeFormModal");
+const employeeForm = document.getElementById("employeeForm");
+const employeeFormTitle = document.getElementById("employeeFormTitle");
+const employeeSearchInput = document.getElementById("employeeSearchInput");
+const employeeRoleFilter = document.getElementById("employeeRoleFilter");
+
+document.getElementById("addEmployeeBtn").addEventListener("click", () => {
+  employeeForm.reset();
+  employeeForm.querySelector('[name="id"]').value = "";
+  employeeFormTitle.textContent = "Add Employee";
+  employeeFormModal.classList.remove("hidden");
+});
+
+document.getElementById("cancelEmployeeBtn").addEventListener("click", () => {
+  employeeFormModal.classList.add("hidden");
+});
+
+employeeForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const fd = new FormData(employeeForm);
+  const id = fd.get("id");
+  const data = {
+    name: fd.get("name"),
+    role: fd.get("role"),
+    contact: fd.get("contact"),
+    ratePerHour: fd.get("ratePerHour"),
+    status: fd.get("status"),
+  };
+  if (id) {
+    EmployeeAPI.update(id, data);
+  } else {
+    EmployeeAPI.create(data);
+  }
+  employeeFormModal.classList.add("hidden");
+  renderEmployees();
+  renderTasks();
+  renderReports();
+});
+
+employeeSearchInput.addEventListener("input", renderEmployees);
+employeeRoleFilter.addEventListener("change", renderEmployees);
+
+document.getElementById("exportEmployeesBtn").addEventListener("click", () => {
+  const rows = EmployeeAPI.getAll();
+  exportToCsv("webwonders_employees.csv", rows);
+});
+
+function renderEmployees() {
+  const all = EmployeeAPI.getAll();
+  const search = employeeSearchInput.value.toLowerCase().trim();
+  const roleFilter = employeeRoleFilter.value;
+
+  const filtered = all.filter((e) => {
+    const matchSearch =
+      !search ||
+      e.name.toLowerCase().includes(search) ||
+      (e.contact || "").toLowerCase().includes(search);
+    const matchRole = !roleFilter || e.role === roleFilter;
+    return matchSearch && matchRole;
+  });
+
+  employeesTableBody.innerHTML = "";
+  filtered.forEach((e) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${e.name}</td>
+      <td>${e.role}</td>
+      <td>${e.contact || ""}</td>
+      <td>${e.ratePerHour || ""}</td>
+      <td>${e.status}</td>
+      <td>
+        <button class="btn-secondary btn-small" data-action="edit">Edit</button>
+        <button class="btn-secondary btn-small" data-action="delete">Delete</button>
+      </td>
+    `;
+    tr.querySelector('[data-action="edit"]').addEventListener("click", () => {
+      employeeFormTitle.textContent = "Edit Employee";
+      employeeFormModal.classList.remove("hidden");
+      employeeForm.querySelector('[name="id"]').value = e.id;
+      employeeForm.querySelector('[name="name"]').value = e.name;
+      employeeForm.querySelector('[name="role"]').value = e.role;
+      employeeForm.querySelector('[name="contact"]').value = e.contact || "";
+      employeeForm.querySelector('[name="ratePerHour"]').value =
+        e.ratePerHour || "";
+      employeeForm.querySelector('[name="status"]').value = e.status || "active";
+    });
+    tr.querySelector('[data-action="delete"]').addEventListener("click", () => {
+      if (confirm("Delete this employee?")) {
+        EmployeeAPI.delete(e.id);
+        renderEmployees();
+        renderTasks();
+        renderReports();
+      }
+    });
+    employeesTableBody.appendChild(tr);
+  });
+
+  // Update task employee select
+  const taskEmployeeSelect = document.getElementById("taskEmployeeSelect");
+  if (taskEmployeeSelect) {
+    const existing = taskEmployeeSelect.value;
+    taskEmployeeSelect.innerHTML = "";
+    const optNone = document.createElement("option");
+    optNone.value = "";
+    optNone.textContent = "— Unassigned —";
+    taskEmployeeSelect.appendChild(optNone);
+    all.forEach((e) => {
+      const opt = document.createElement("option");
+      opt.value = e.id;
+      opt.textContent = e.name;
+      taskEmployeeSelect.appendChild(opt);
+    });
+    if (existing) taskEmployeeSelect.value = existing;
+  }
+}
+
+// ---------- Tasks UI ----------
+const tasksTableBody = document.querySelector("#tasksTable tbody");
+const taskFormModal = document.getElementById("taskFormModal");
+const taskForm = document.getElementById("taskForm");
+const taskFormTitle = document.getElementById("taskFormTitle");
+const taskSearchInput = document.getElementById("taskSearchInput");
+const taskStatusFilter = document.getElementById("taskStatusFilter");
+const taskClientFilter = document.getElementById("taskClientFilter");
+
+document.getElementById("addTaskBtn").addEventListener("click", () => {
+  taskForm.reset();
+  taskForm.querySelector('[name="id"]').value = "";
+  taskFormTitle.textContent = "Add Task";
+  taskFormModal.classList.remove("hidden");
+});
+
+document.getElementById("cancelTaskBtn").addEventListener("click", () => {
+  taskFormModal.classList.add("hidden");
+});
+
+taskForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const fd = new FormData(taskForm);
+  const id = fd.get("id");
+  const data = {
+    title: fd.get("title"),
+    clientId: fd.get("clientId"),
+    employeeId: fd.get("employeeId"),
+    dueDate: fd.get("dueDate"),
+    status: fd.get("status"),
+    estimatedHours: fd.get("estimatedHours"),
+    postCount: fd.get("postCount"),
+    notes: fd.get("notes"),
+  };
+  if (id) {
+    TaskAPI.update(id, data);
+  } else {
+    TaskAPI.create(data);
+  }
+  taskFormModal.classList.add("hidden");
+  renderTasks();
+  renderDashboard();
+  renderReports();
+});
+
+taskSearchInput.addEventListener("input", renderTasks);
+taskStatusFilter.addEventListener("change", renderTasks);
+taskClientFilter.addEventListener("change", renderTasks);
+
+document.getElementById("exportTasksBtn").addEventListener("click", () => {
+  const rows = TaskAPI.getAll();
+  exportToCsv("webwonders_tasks.csv", rows);
+});
+
+function renderTasks() {
+  const all = TaskAPI.getAll();
+  const clients = ClientAPI.getAll();
+  const employees = EmployeeAPI.getAll();
+  const search = taskSearchInput.value.toLowerCase().trim();
+  const status = taskStatusFilter.value;
+  const clientFilterVal = taskClientFilter.value;
+
+  const filtered = all.filter((t) => {
+    const client = clients.find((c) => c.id === t.clientId);
+    const matchSearch =
+      !search ||
+      t.title.toLowerCase().includes(search) ||
+      (t.notes || "").toLowerCase().includes(search) ||
+      (client && client.name.toLowerCase().includes(search));
+    const matchStatus = !status || t.status === status;
+    const matchClient = !clientFilterVal || t.clientId === clientFilterVal;
+    return matchSearch && matchStatus && matchClient;
+  });
+
+  tasksTableBody.innerHTML = "";
+  filtered.forEach((t) => {
+    const tr = document.createElement("tr");
+    const client = clients.find((c) => c.id === t.clientId);
+    const emp = employees.find((e) => e.id === t.employeeId);
+    tr.innerHTML = `
+      <td>${t.title}</td>
+      <td>${client ? client.name : ""}</td>
+      <td>${t.dueDate || ""}</td>
+      <td>${t.status}</td>
+      <td>${t.estimatedHours || ""}</td>
+      <td>${t.postCount || ""}</td>
+      <td>${emp ? emp.name : ""}</td>
+      <td>
+        <input type="checkbox" ${t.status === "done" ? "checked" : ""} />
+      </td>
+      <td>
+        <button class="btn-secondary btn-small" data-action="edit">Edit</button>
+        <button class="btn-secondary btn-small" data-action="delete">Delete</button>
+      </td>
+    `;
+    const doneCheckbox = tr.querySelector("input[type=checkbox]");
+    doneCheckbox.addEventListener("change", () => {
+      TaskAPI.update(t.id, { status: doneCheckbox.checked ? "done" : "open" });
+      renderDashboard();
+      renderReports();
+    });
+
+    tr.querySelector('[data-action="edit"]').addEventListener("click", () => {
+      taskFormTitle.textContent = "Edit Task";
+      taskFormModal.classList.remove("hidden");
+      taskForm.querySelector('[name="id"]').value = t.id;
+      taskForm.querySelector('[name="title"]').value = t.title;
+      taskForm.querySelector('[name="clientId"]').value = t.clientId || "";
+      taskForm.querySelector('[name="employeeId"]').value = t.employeeId || "";
+      taskForm.querySelector('[name="dueDate"]').value = t.dueDate || "";
+      taskForm.querySelector('[name="status"]').value = t.status;
+      taskForm.querySelector('[name="estimatedHours"]').value =
+        t.estimatedHours || "";
+      taskForm.querySelector('[name="postCount"]').value = t.postCount || "";
+      taskForm.querySelector('[name="notes"]').value = t.notes || "";
+    });
+    tr.querySelector('[data-action="delete"]').addEventListener("click", () => {
+      if (confirm("Delete this task?")) {
+        TaskAPI.delete(t.id);
+        renderTasks();
+        renderDashboard();
+        renderReports();
+      }
+    });
+
+    tasksTableBody.appendChild(tr);
+  });
+}
+
+// ---------- Finance UI ----------
+const financeTableBody = document.querySelector("#financeTable tbody");
+const financeFormModal = document.getElementById("financeFormModal");
+const financeForm = document.getElementById("financeForm");
+const financeFormTitle = document.getElementById("financeFormTitle");
+const financeTypeFilter = document.getElementById("financeTypeFilter");
+const financeSearchInput = document.getElementById("financeSearchInput");
+
+document.getElementById("addFinanceBtn").addEventListener("click", () => {
+  financeForm.reset();
+  financeForm.querySelector('[name="id"]').value = "";
+  financeFormTitle.textContent = "Add Entry";
+  financeFormModal.classList.remove("hidden");
+});
+
+document.getElementById("cancelFinanceBtn").addEventListener("click", () => {
+  financeFormModal.classList.add("hidden");
+});
+
+financeForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const fd = new FormData(financeForm);
+  const id = fd.get("id");
+  const data = {
+    date: fd.get("date"),
+    type: fd.get("type"),
+    clientId: fd.get("clientId"),
+    amount: fd.get("amount"),
+    description: fd.get("description"),
+  };
+  if (id) {
+    FinanceAPI.update(id, data);
+  } else {
+    FinanceAPI.create(data);
+  }
+  financeFormModal.classList.add("hidden");
+  renderFinance();
+  renderDashboard();
+});
+
+financeTypeFilter.addEventListener("change", renderFinance);
+financeSearchInput.addEventListener("input", renderFinance);
+
+document.getElementById("exportFinanceBtn").addEventListener("click", () => {
+  const rows = FinanceAPI.getAll();
+  exportToCsv("webwonders_finance.csv", rows);
+});
+
+function renderFinance() {
+  const all = FinanceAPI.getAll();
+  const clients = ClientAPI.getAll();
+  const typeFilter = financeTypeFilter.value;
+  const search = financeSearchInput.value.toLowerCase().trim();
+
+  const filtered = all.filter((f) => {
+    const client = clients.find((c) => c.id === f.clientId);
+    const matchType = !typeFilter || f.type === typeFilter;
+    const matchSearch =
+      !search ||
+      (f.description || "").toLowerCase().includes(search) ||
+      (client && client.name.toLowerCase().includes(search));
+    return matchType && matchSearch;
+  });
+
+  financeTableBody.innerHTML = "";
+  filtered.forEach((f) => {
+    const tr = document.createElement("tr");
+    const client = clients.find((c) => c.id === f.clientId);
+    tr.innerHTML = `
+      <td>${f.date || ""}</td>
+      <td>${f.type}</td>
+      <td>${client ? client.name : ""}</td>
+      <td>${f.description || ""}</td>
+      <td>${f.amount || ""}</td>
+      <td>
+        <button class="btn-secondary btn-small" data-action="edit">Edit</button>
+        <button class="btn-secondary btn-small" data-action="delete">Delete</button>
+      </td>
+    `;
+    tr.querySelector('[data-action="edit"]').addEventListener("click", () => {
+      financeFormTitle.textContent = "Edit Entry";
+      financeFormModal.classList.remove("hidden");
+      financeForm.querySelector('[name="id"]').value = f.id;
+      financeForm.querySelector('[name="date"]').value = f.date || "";
+      financeForm.querySelector('[name="type"]').value = f.type;
+      financeForm.querySelector('[name="clientId"]').value = f.clientId || "";
+      financeForm.querySelector('[name="amount"]').value = f.amount || "";
+      financeForm.querySelector('[name="description"]').value = f.description || "";
+    });
+    tr.querySelector('[data-action="delete"]').addEventListener("click", () => {
+      if (confirm("Delete this entry?")) {
+        FinanceAPI.delete(f.id);
+        renderFinance();
+        renderDashboard();
+      }
+    });
+    financeTableBody.appendChild(tr);
+  });
+
+  // update dashboard net income
+  renderDashboard();
+}
+
+// ---------- Reports ----------
+function renderReports() {
+  const tasks = TaskAPI.getAll();
+  const clients = ClientAPI.getAll();
+  const employees = EmployeeAPI.getAll();
+
+  const now = new Date();
+  const thisMonth = now.getMonth();
+  const thisYear = now.getFullYear();
+
+  const tasksThisMonth = tasks.filter((t) => {
+    if (!t.dueDate) return false;
+    const d = new Date(t.dueDate);
+    return d.getMonth() === thisMonth && d.getFullYear() === thisYear;
+  });
+
+  // Hours per client
+  const hoursByClient = {};
+  const postsByClient = {};
+  tasksThisMonth.forEach((t) => {
+    if (!t.clientId) return;
+    if (!hoursByClient[t.clientId]) hoursByClient[t.clientId] = 0;
+    hoursByClient[t.clientId] += Number(t.estimatedHours || 0);
+
+    if (!postsByClient[t.clientId]) postsByClient[t.clientId] = 0;
+    postsByClient[t.clientId] += Number(t.postCount || 0);
+  });
+
+  const hoursListEl = document.querySelector("#reportHoursPerClient ul");
+  const postsListEl = document.querySelector("#reportPostsPerClient ul");
+  const employeeLoadEl = document.querySelector("#reportEmployeeLoad ul");
+
+  hoursListEl.innerHTML = "";
+  postsListEl.innerHTML = "";
+  employeeLoadEl.innerHTML = "";
+
+  Object.keys(hoursByClient).forEach((clientId) => {
+    const client = clients.find((c) => c.id === clientId);
+    const li = document.createElement("li");
+    li.textContent = `${client ? client.name : "Unknown"} — ${
+      hoursByClient[clientId] || 0
+    } hrs`;
+    hoursListEl.appendChild(li);
+  });
+  if (!Object.keys(hoursByClient).length) {
+    const li = document.createElement("li");
+    li.textContent = "No data for this month.";
+    hoursListEl.appendChild(li);
+  }
+
+  Object.keys(postsByClient).forEach((clientId) => {
+    const client = clients.find((c) => c.id === clientId);
+    const li = document.createElement("li");
+    li.textContent = `${client ? client.name : "Unknown"} — ${
+      postsByClient[clientId] || 0
+    } posts`;
+    postsListEl.appendChild(li);
+  });
+  if (!Object.keys(postsByClient).length) {
+    const li = document.createElement("li");
+    li.textContent = "No data for this month.";
+    postsListEl.appendChild(li);
+  }
+
+  // Open tasks per employee
+  const openTasks = tasks.filter((t) => t.status !== "done");
+  const loadByEmp = {};
+  openTasks.forEach((t) => {
+    const empId = t.employeeId || "unassigned";
+    if (!loadByEmp[empId]) loadByEmp[empId] = 0;
+    loadByEmp[empId] += 1;
+  });
+
+  Object.keys(loadByEmp).forEach((empId) => {
+    const emp =
+      empId === "unassigned" ? null : employees.find((e) => e.id === empId);
+    const li = document.createElement("li");
+    li.textContent = `${emp ? emp.name : "Unassigned"} — ${loadByEmp[empId]} open tasks`;
+    employeeLoadEl.appendChild(li);
+  });
+  if (!Object.keys(loadByEmp).length) {
+    const li = document.createElement("li");
+    li.textContent = "No open tasks.";
+    employeeLoadEl.appendChild(li);
+  }
+}
+
+// ---------- Global Search ----------
+const globalSearchInput = document.getElementById("globalSearchInput");
+const globalSearchPanel = document.getElementById("globalSearchPanel");
+const globalSearchResults = document.getElementById("globalSearchResults");
+const closeGlobalSearchBtn = document.getElementById("closeGlobalSearchBtn");
+
+globalSearchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    const q = globalSearchInput.value.trim().toLowerCase();
+    if (!q) return;
+    runGlobalSearch(q);
+  }
+});
+
+closeGlobalSearchBtn.addEventListener("click", () => {
+  globalSearchPanel.classList.add("hidden");
+});
+
+function runGlobalSearch(query) {
+  const clients = ClientAPI.getAll();
+  const tasks = TaskAPI.getAll();
+  const employees = EmployeeAPI.getAll();
+  const finance = FinanceAPI.getAll();
+
+  const clientMatches = clients.filter(
+    (c) =>
+      c.name.toLowerCase().includes(query) ||
+      (c.brandName || "").toLowerCase().includes(query)
+  );
+
+  const taskMatches = tasks.filter(
+    (t) =>
+      t.title.toLowerCase().includes(query) ||
+      (t.notes || "").toLowerCase().includes(query)
+  );
+
+  const employeeMatches = employees.filter(
+    (e) =>
+      e.name.toLowerCase().includes(query) ||
+      (e.role || "").toLowerCase().includes(query)
+  );
+
+  const financeMatches = finance.filter(
+    (f) =>
+      (f.description || "").toLowerCase().includes(query) ||
+      clients.some(
+        (c) => c.id === f.clientId && c.name.toLowerCase().includes(query)
+      )
+  );
+
+  globalSearchResults.innerHTML = "";
+
+  function renderSection(title, items, type) {
+    const heading = document.createElement("div");
+    heading.className = "global-search-section-title";
+    heading.textContent = title;
+    globalSearchResults.appendChild(heading);
+
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "global-search-item";
+      empty.textContent = "No results.";
+      globalSearchResults.appendChild(empty);
+      return;
+    }
+
+    items.slice(0, 10).forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "global-search-item";
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = type;
+      row.appendChild(label);
+      const text = document.createElement("span");
+      if (type === "Client") {
+        text.textContent = `${item.name} (${item.brandName || "no brand"})`;
+      } else if (type === "Task") {
+        text.textContent = `${item.title} — due ${item.dueDate || ""}`;
+      } else if (type === "Employee") {
+        text.textContent = `${item.name} — ${item.role}`;
+      } else if (type === "Entry") {
+        text.textContent = `${item.type} — ₹${item.amount} — ${item.description || ""}`;
+      }
+      row.appendChild(text);
+      globalSearchResults.appendChild(row);
+    });
+  }
+
+  renderSection("Clients", clientMatches, "Client");
+  renderSection("Tasks", taskMatches, "Task");
+  renderSection("Employees", employeeMatches, "Employee");
+  renderSection("Finance", financeMatches, "Entry");
+
+  globalSearchPanel.classList.remove("hidden");
+}
+
+// ---------- Initial Render ----------
+renderClients();
+renderEmployees();
+renderTasks();
+renderFinance();
+renderDashboard();
+renderReports();
